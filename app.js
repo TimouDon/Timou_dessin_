@@ -3,7 +3,7 @@
 'use strict';
 const C = window.CORE, P = window.PROGRAM, esc = C.esc;
 const $ = id => document.getElementById(id);
-const VERSION = '2026.12.13';
+const VERSION = '2026.12.13-2';
 const LS = 'fdd-v2', LS_SESSION = 'fdd-session';
 const LS_LEGACY = 'roadmap-state-v1';   // sauvegarde de l'ancienne version (avant décembre 2026), jamais effacée
 const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];

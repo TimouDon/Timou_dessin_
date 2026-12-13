@@ -11,7 +11,7 @@ Application d'entraînement au dessin (figure humaine, puis bande dessinée) en 
 | `core.js` | La logique, sans affichage : progression, élan, tirage du jour, import et export. |
 | `app.js` | L'interface : accueil, séance plein écran, minuteur de poses, Carte, Théorie, Suivi. |
 | `icons.js` | Les icônes et la flamme. |
-| `icon-180.png` | L'icône de l'écran d'accueil. |
+| `icon-180.png`, `icon-512.png` | L'icône : un crayon crème sur fond terracotta. |
 | `tests/` | Les tests (voir plus bas). |
 
 ## Données
