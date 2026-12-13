@@ -7,7 +7,8 @@ const BY_ID = {}; ITEMS.forEach(i => { BY_ID[i.id] = i; });
 const BOSSES = {};
 P.BLOCKS.forEach(b => { if(b.boss){ b.boss.blockId = b.id; BOSSES[b.boss.id] = b.boss; } });
 const UNLOCK_RATIO = 0.6;
-const RETURN_GAP = 7;      // jours sans séance avant le mode « retour »
+const RETURN_GAP = 3;      // jours depuis la dernière séance avant l'écran de reprise (= deux jours manqués)
+const LONG_BREAK = 7;      // au-delà : reprise « longue », avec le bilan de ce qui est acquis
 const ELAN_LOSS = 2;       // points perdus par jour manqué
 
 // ---------- dates ----------
@@ -88,6 +89,7 @@ function derive(entries, prefs, today){
   D.atRisk = D.gap === 1 && elan > 0;                 // hier fait, pas encore aujourd'hui
   D.willLose = D.gap != null && D.gap >= 1 ? Math.min(elan, ELAN_LOSS) : 0;
   D.returning = D.gap != null && D.gap >= RETURN_GAP;
+  D.longBreak = D.gap != null && D.gap >= LONG_BREAK;
 
   D.totals = { sessions: live.length, minutes, progMin, freeMin, prog, free, micro, duels,
     acquired: ITEMS.filter(i => D.status(i.id) === 2).length, items: ITEMS.length,
@@ -316,7 +318,7 @@ function exportData(entries, prefs, D){
     prefs, entries };
 }
 
-root.CORE = { ITEMS, BY_ID, BOSSES, QUESTIONS, ACH_GROUPS, RETURN_GAP, ELAN_LOSS,
+root.CORE = { ITEMS, BY_ID, BOSSES, QUESTIONS, ACH_GROUPS, RETURN_GAP, LONG_BREAK, ELAN_LOSS,
   dkey, parseKey, addDays, daysBetween, mondayOf, fmtDuration, esc, hash, rng,
   derive, briefFor, currentBlock, candidates, pendingBoss, pick, duelsAvailable, questionFor, isHard,
   pace, remaining, projection, weekSummary, weekSummaryText, achievements, milestoneDue,

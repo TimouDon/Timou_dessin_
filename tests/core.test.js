@@ -12,6 +12,17 @@ t('élan : +1 par jour, −2 par jour manqué, plancher 0', () => {
   const es = ['2026-01-01','2026-01-02','2026-01-03','2026-01-04','2026-01-05'].map((d,i) => E('a'+i, d, 'prog', { itemId: '1-1' }));
   assert.equal(C.derive(es, {}, '2026-01-06').elan, 5); assert.equal(C.derive(es, {}, '2026-01-07').elan, 3); assert.equal(C.derive(es, {}, '2026-01-20').elan, 0);
 });
+t('reprise : dès deux jours manqués, version longue à partir de sept', () => {
+  const es = [E('a', '2026-01-01', 'prog', { itemId: '1-1' })];
+  const at = d => { const D = C.derive(es, {}, d); return [D.returning, D.longBreak]; };
+  assert.deepEqual(at('2026-01-02'), [false, false], 'hier fait');
+  assert.deepEqual(at('2026-01-03'), [false, false], 'un jour manqué');
+  assert.deepEqual(at('2026-01-04'), [true, false], 'deux jours manqués');
+  assert.deepEqual(at('2026-01-07'), [true, false]);
+  assert.deepEqual(at('2026-01-08'), [true, true], 'une semaine');
+  const back = es.concat([E('b', '2026-01-08', 'micro')]);
+  assert.deepEqual([C.derive(back, {}, '2026-01-08').returning, C.derive(back, {}, '2026-01-08').longBreak], [false, false], 'une séance suffit à revenir à l\'accueil');
+});
 t('questions à Claude : rangées par exercice, jamais comptées comme séances', () => {
   const es = [E('a', '2026-01-01', 'prog', { itemId: '1-1' }), E('q1', '2026-01-02', 'qa', { itemId: '1-1', q: 'Jusqu\'où ?', a: 'Une courbe.' }), E('q2', '2026-01-02', 'qa', { itemId: '1-1', q: 'Et la tête ?', a: 'Non.', time: '11:00' }), E('q3', '2026-01-03', 'qa', { itemId: '1-2', q: 'x', a: 'y', del: 1 })];
   const D = C.derive(es, {}, '2026-01-03');

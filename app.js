@@ -3,7 +3,7 @@
 'use strict';
 const C = window.CORE, P = window.PROGRAM, esc = C.esc;
 const $ = id => document.getElementById(id);
-const VERSION = '2026.12.13-2';
+const VERSION = '2026.12.13-3';
 const LS = 'fdd-v2', LS_SESSION = 'fdd-session';
 const LS_LEGACY = 'roadmap-state-v1';   // sauvegarde de l'ancienne version (avant décembre 2026), jamais effacée
 const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -125,58 +125,63 @@ function viewHome(){
   } else if(!store.entries.length){
     h += '<section class="card"><div class="eyebrow">Première ouverture</div><p class="muted" style="margin:6px 0 10px">Tu viens de l\'ancienne version ? Importe ta sauvegarde pour retrouver tes séances.</p><button class="chip" data-act="import-open">' + svgIcon('down', 15) + 'Importer une sauvegarde</button></section>';
   }
-  if(D.returning){
-    h += '<section class="card main"><div class="eyebrow red">Te revoilà</div><h2>Rien de ce que tu as construit n\'a bougé.</h2>'
-      + '<p class="muted">Dernier dessin le ' + fmtDate(D.lastDay) + '. Voici ce que tu gardes :</p>'
-      + '<div class="kept"><div><strong>' + C.fmtDuration(D.totals.minutes) + '</strong><span>dessinées</span></div><div><strong>' + D.totals.sessions + '</strong><span>séances</span></div><div><strong>' + D.totals.acquired + '</strong><span>acquises</span></div></div>'
-      + '<p style="margin-bottom:12px">Pour reprendre, dix minutes suffisent. L\'élan repart dès aujourd\'hui.</p>'
-      + '<button class="btn" data-act="micro">' + svgIcon('bolt', 18) + 'Reprendre · 10 min</button></section>';
-  }
-  h += launchCard();
-  const boss = C.pendingBoss(D);
-  if(boss && !(store.local.pick && store.local.pick.kind === 'boss')){
-    h += '<section class="card"><div class="row"><div class="grow"><div class="eyebrow">Épreuve ouverte · Monde ' + boss.blockId + '</div><h3>' + esc(boss.label.replace(/^Épreuve( finale)? — /, '')) + '</h3><div class="meta">' + boss.min + ' min' + (boss.phases ? ' · en ' + boss.phases.length + ' étapes' : '') + '</div></div><button class="btn ghost small" data-act="boss" data-id="' + boss.id + '">Voir</button></div></section>';
-  }
-  const duel = C.duelsAvailable(D, store.prefs)[0];
-  if(duel && !D.returning){
-    const it = C.BY_ID[duel];
-    h += '<section class="card"><div class="eyebrow">' + svgIcon('hourglass', 13) + ' Duel différé</div><h3>' + esc(it.label) + '</h3><p class="muted">Première séance le ' + fmtDate(D.first[duel]) + '. Refais-la aujourd\'hui, puis pose les deux dessins côte à côte.</p>'
-      + '<div class="chips" style="margin-top:10px"><button class="chip on" data-act="duel" data-id="' + duel + '">Relever</button><button class="chip plain" data-act="duel-later" data-id="' + duel + '">Plus tard</button><button class="chip plain" data-act="duel-no" data-id="' + duel + '">Non merci</button></div></section>';
-  }
-  // semaine
-  const mon = C.mondayOf(today()); let wk = '', n = 0;
-  ['L','M','M','J','V','S','D'].forEach((l, i) => { const k = C.addDays(mon, i), on = !!D.days[k]; if(on) n++; wk += '<div><div class="d">' + l + '</div><div class="dot' + (on ? ' on' : '') + (k === today() ? ' today' : '') + '">' + (on ? svgIcon('check', 14) : '') + '</div></div>'; });
-  h += '<section class="card"><div class="row" style="margin-bottom:8px"><div class="eyebrow grow">Cette semaine</div><div class="meta">' + plural(n, 'jour') + ' sur 7</div></div><div class="week">' + wk + '</div>'
-    + (D.returning || !D.lastDay ? '' : '<p class="muted" style="margin-top:10px">' + (D.doneToday ? 'Élan ' + D.elan + '. À demain.' : D.elan > 0 ? 'Élan ' + D.elan + '. Dessine aujourd\'hui pour gagner 1 ; un jour manqué en retire ' + C.ELAN_LOSS + '.' : 'L\'élan repart à la prochaine séance.') + '</p>') + '</section>';
-  // intention
-  const it = store.prefs.intention || {};
-  if(ui.editIntent){
-    h += '<section class="card"><div class="eyebrow">Mon moment pour dessiner</div><label class="f" for="iAfter">Après…</label><input type="text" id="iAfter" maxlength="60" placeholder="mon café du matin" value="' + esc(it.after || '') + '"><label class="f" for="iPlace">Où</label><input type="text" id="iPlace" maxlength="60" placeholder="à mon bureau" value="' + esc(it.place || '') + '"><div style="margin-top:12px"><button class="btn small blue" data-act="save-intent">Enregistrer</button></div></section>';
-  } else {
-    h += '<section class="card"><div class="row"><div class="grow intent">' + (it.after ? 'Je dessine après <u>' + esc(it.after) + '</u>' + (it.place ? ', <u>' + esc(it.place) + '</u>' : '') + '.' : '<span class="muted">Choisis un moment fixe : « après… », c\'est ce qui tient le mieux.</span>') + '</div><button class="chip plain" data-act="edit-intent">' + svgIcon('pencil', 14) + (it.after ? 'Modifier' : 'Choisir') + '</button></div></section>';
-  }
-  return h;
+  // Après deux jours manqués, l'accueil se résume à la reprise (C) jusqu'à la prochaine séance.
+  if(D.returning) return h + viewBack();
+  return h + weekStrip() + heroCard() + moreRow() + homeRows();
 }
-
-function launchCard(){
-  const p = getPick();
-  const chips = '<div class="chips" style="margin-top:12px"><button class="chip" data-act="reroll">' + svgIcon('shuffle', 15) + 'Autre</button><button class="chip" data-act="choose">' + svgIcon('list', 15) + 'Choisir</button>'
-    + (D.returning ? '' : '<button class="chip hot" data-act="micro">' + svgIcon('bolt', 15) + '10 min</button>') + '<button class="chip" data-act="free">' + svgIcon('pen', 15) + 'Libre</button></div>';
-  const head = D.doneToday ? 'Déjà dessiné aujourd\'hui · encore une ?' : D.returning ? 'Ou la séance du programme' : 'Aujourd\'hui';
-  const cls = D.returning ? 'card' : 'card main', btn = D.returning ? 'btn ghost' : 'btn';
-  if(!p) return '<section class="' + cls + '"><div class="eyebrow">Parcours terminé</div><h2>Les huit mondes sont acquis.</h2><p class="muted">Il reste la pratique libre, et les duels différés quand ils s\'ouvrent.</p>' + chips + '</section>';
+const NB = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six'];
+function viewBack(){
+  const missed = D.gap - 1, p = getPick();
+  const full = p ? (p.kind === 'boss' ? C.BOSSES[p.id] : C.BY_ID[p.id]) : null;
+  let h = '<section class="back">';
+  if(D.longBreak){
+    h += '<div class="eyebrow red">Te revoilà · dernier dessin le ' + fmtDate(D.lastDay) + '</div><h2>Rien de ce que tu as construit n\'a bougé.</h2>'
+      + '<div class="kept"><div><strong>' + C.fmtDuration(D.totals.minutes) + '</strong><span>dessinées</span></div><div><strong>' + D.totals.sessions + '</strong><span>séances</span></div><div><strong>' + D.totals.acquired + '</strong><span>acquises</span></div></div>'
+      + '<p>Dix minutes suffisent pour reprendre. L\'élan repart dès aujourd\'hui.</p>';
+  } else {
+    const n = NB[missed] || String(missed);
+    h += '<div class="eyebrow red">' + n.charAt(0).toUpperCase() + n.slice(1) + ' jours sans dessin</div><h2>Dix minutes suffisent pour ne pas laisser filer.</h2>'
+      + '<p class="muted">' + (D.elan > 0 ? 'Ton élan est à ' + D.elan + ' : il remonte dès aujourd\'hui.' : 'L\'élan repart dès aujourd\'hui.') + '</p>';
+  }
+  h += '<button class="btn" data-act="micro">' + svgIcon('bolt', 18) + 'Reprendre · 10 min</button>';
+  if(full) h += '<button class="linkbtn" data-act="start-pick">ou la séance complète : ' + esc(full.label.replace(/^Épreuve( finale)? — /, '')) + ', ' + full.min + ' min</button>';
+  return h + '</section>';
+}
+function weekStrip(){
+  const mon = C.mondayOf(today()); let n = 0, wk = '';
+  ['L','M','M','J','V','S','D'].forEach((l, i) => { const k = C.addDays(mon, i), on = !!D.days[k]; if(on) n++; wk += '<div><span class="d">' + l + '</span><span class="dot' + (on ? ' on' : '') + (k === today() ? ' today' : '') + '"></span></div>'; });
+  return '<div class="weekstrip" role="img" aria-label="Cette semaine : ' + plural(n, 'jour') + ' de dessin sur 7">' + wk + '</div>';
+}
+function heroCard(){
+  const p = getPick(), again = D.doneToday ? 'Encore une ? · ' : '';
+  const change = '<button class="linkbtn" data-act="choose">Changer d\'exercice</button>';
+  if(!p) return '<section class="card main hero"><div class="eyebrow">Parcours terminé</div><h2>Les huit mondes sont acquis.</h2><p class="line muted">Il reste la pratique libre, et les duels différés quand ils s\'ouvrent.</p></section>';
   if(p.kind === 'boss'){
     const b = C.BOSSES[p.id];
-    return '<section class="' + cls + '"><div class="eyebrow red">' + head + ' · Épreuve du monde ' + b.blockId + '</div><h2>' + esc(b.label) + '</h2><div class="meta">' + b.min + ' min · ' + esc(b.medium) + '</div><div style="margin-top:14px"><button class="' + btn + '" data-act="boss" data-id="' + b.id + '">' + svgIcon('swords', 18) + 'Voir l\'épreuve</button></div>' + chips + '</section>';
+    return '<section class="card main hero"><div class="eyebrow red">' + again + 'Épreuve du monde ' + b.blockId + ' · ' + b.min + ' min</div><h2>' + esc(b.label.replace(/^Épreuve( finale)? — /, '')) + '</h2>'
+      + '<p class="line muted">' + esc(b.medium) + (b.phases ? ' · en ' + b.phases.length + ' étapes' : '') + '</p>'
+      + '<button class="btn" data-act="boss" data-id="' + b.id + '">' + svgIcon('swords', 18) + 'Voir l\'épreuve</button>' + change + '</section>';
   }
-  const it = C.BY_ID[p.id], done = D.done[it.id] || 0, note = D.pendingNote[it.id];
+  const it = C.BY_ID[p.id], done = D.done[it.id] || 0, note = D.pendingNote[it.id], cur = C.currentBlock(D);
+  const intent = (store.prefs.intention || {}).after;
   const badges = (p.review ? ' <span class="badge rev">Révision</span>' : '') + (D.hardLast[it.id] ? ' <span class="badge hard">Coriace</span>' : '');
-  return '<section class="' + cls + '"><div class="eyebrow red">' + head + ' · Monde ' + it.blockId + '</div>'
+  return '<section class="card main hero"><div class="eyebrow red">' + again + (p.review ? 'Révision du jour' : 'Séance du jour') + ' · ' + it.min + ' min' + (it.blockId !== cur.id ? ' · Monde ' + it.blockId : '') + '</div>'
     + '<h2>' + esc(it.label) + '</h2>'
-    + '<div class="meta">' + (p.review ? 'Acquis · ' + plural(done, 'séance') : 'Séance ' + (done + 1) + ' sur ' + D.target(it.id)) + ' · ' + it.min + ' min' + badges + '</div>'
-    + (it.fini ? '<div class="fini"><b>C\'est fini quand</b>' + esc(it.fini) + '</div>' : '')
-    + (note ? '<div class="lastnote"><b>La dernière fois, tu notais</b>' + esc(note.note) + '</div>' : '')
-    + '<button class="' + btn + '" data-act="start-pick">' + svgIcon('play', 18) + 'Démarrer</button>' + chips + '</section>';
+    + '<p class="meta">' + (p.review ? 'Acquis · ' + plural(done, 'séance') : 'Séance ' + (done + 1) + ' sur ' + D.target(it.id)) + (intent ? ' · après ' + esc(intent) : '') + badges + '</p>'
+    + (it.fini ? '<p class="line"><strong>Fini quand :</strong> ' + esc(it.fini) + '</p>' : '')
+    + (note ? '<p class="line"><strong class="blue">La dernière fois :</strong> ' + esc(note.note) + '</p>' : '')
+    + '<button class="btn" data-act="start-pick">' + svgIcon('play', 18) + 'Démarrer</button>' + change + '</section>';
+}
+function moreRow(){
+  return '<div class="more"><div class="eyebrow">Moins de temps ?</div><div class="two"><button class="btn ghost" data-act="micro">' + svgIcon('bolt', 18) + '10 min</button><button class="btn ghost" data-act="free">' + svgIcon('pen', 18) + 'Libre</button></div></div>';
+}
+function homeRows(){
+  const rows = [], boss = C.pendingBoss(D), duel = C.duelsAvailable(D, store.prefs)[0];
+  if(boss && !(store.local.pick && store.local.pick.kind === 'boss'))
+    rows.push('<button class="lrow" data-act="node-open" data-id="' + boss.id + '">' + svgIcon('swords', 22) + '<span class="grow"><b>Épreuve du monde ' + boss.blockId + ' ouverte</b><small>' + esc(boss.label.replace(/^Épreuve( finale)? — /, '')) + ' · ' + boss.min + ' min</small></span>' + svgIcon('down', 16) + '</button>');
+  if(duel) rows.push('<button class="lrow" data-act="duel-open" data-id="' + duel + '">' + svgIcon('hourglass', 22) + '<span class="grow"><b>Duel différé</b><small>' + esc(C.BY_ID[duel].label) + ' · première fois le ' + fmtDate(D.first[duel]) + '</small></span>' + svgIcon('down', 16) + '</button>');
+  if(!(store.prefs.intention || {}).after) rows.push('<button class="lrow" data-act="edit-intent">' + svgIcon('cal', 22) + '<span class="grow"><b>Choisir mon moment pour dessiner</b><small>« Après… » : c\'est ce qui tient le mieux</small></span>' + svgIcon('down', 16) + '</button>');
+  return rows.length ? '<div class="rows">' + rows.join('') + '</div>' : '';
 }
 
 // ----- carte -----
@@ -295,6 +300,8 @@ function viewStats(){
     + (all.length ? all.slice(0, ui.journalN).map(journalRow).join('') : '<li class="muted">Aucune séance pour l\'instant.</li>') + '</ul>'
     + (all.length > ui.journalN ? '<button class="chip plain" style="margin-top:10px" data-act="journal-more">Voir les ' + Math.min(30, all.length - ui.journalN) + ' suivantes</button>' : '') + '</section>';
   // données
+  const mo = store.prefs.intention || {};
+  h += '<section class="card"><div class="row"><div class="grow"><div class="eyebrow">Mon moment pour dessiner</div><p class="intent" style="margin-top:6px">' + (mo.after ? 'Après <u>' + esc(mo.after) + '</u>' + (mo.place ? ', <u>' + esc(mo.place) + '</u>' : '') + '.' : '<span class="muted">Pas encore choisi.</span>') + '</p></div><button class="chip plain" data-act="edit-intent">' + svgIcon('pencil', 14) + (mo.after ? 'Modifier' : 'Choisir') + '</button></div></section>';
   h += '<section class="card"><div class="eyebrow">Mes données</div><p style="margin:8px 0 12px">' + syncBadge() + ' <span class="meta">· version ' + VERSION + '</span></p><div class="chips"><button class="chip" data-act="export">' + svgIcon('up', 14) + 'Exporter une sauvegarde</button><button class="chip" data-act="import-open">' + svgIcon('down', 14) + 'Importer</button></div></section>';
   h += '<section class="card"><details><summary style="border:0;padding:0"><span class="eyebrow">Comment ça marche</span></summary><div class="stack muted" style="margin-top:10px">'
     + '<p><b>Élan.</b> Chaque jour dessiné ajoute 1. Un jour manqué en retire ' + C.ELAN_LOSS + ', jamais en dessous de zéro. Une pause ne remet donc plus tout à plat.</p>'
@@ -302,6 +309,7 @@ function viewStats(){
     + '<p><b>Acquis.</b> Un exercice est acquis quand tu as fait le nombre de séances visé. Un monde s\'ouvre quand 60 % du précédent est acquis ; l\'épreuve, quand tout l\'est.</p>'
     + '<p><b>Temps.</b> C\'est le temps réellement dessiné qui est noté, pas la durée prévue.</p>'
     + '<p><b>10 min et pratique libre.</b> Comptent pour l\'élan et le temps total, pas pour les compétences.</p>'
+    + '<p><b>Reprise.</b> Après deux jours sans dessin, l\'accueil se résume à une reprise de dix minutes. Il revient à la normale dès ta prochaine séance, quelle qu\'elle soit.</p>'
     + '<p><b>Duel différé.</b> 90 jours après la première séance de certains exercices, tu la refais et tu compares.</p>'
     + '<p><b>Poses.</b> Pour les exercices à poses courtes, un bip et une vibration marquent chaque changement de pose ; « Pose suivante » passe à la suite plus tôt. Le réglage est retenu par exercice.</p>'
     + (!ui.sample ? '' : '<p><b>Question.</b> Le bouton « Question » envoie à Claude l\'exercice, sa consigne du jour, le critère de fin et tes notes ; la réponse reste rangée sous l\'exercice, dans la Carte.</p>') + '</div></details></section>';
@@ -317,7 +325,7 @@ function journalRow(e){
 // ---------- feuilles ----------
 function sheet(html){ $('sheet').innerHTML = html ? '<div class="sheet-bg" data-act="sheet-bg"><div class="sheet" role="dialog" aria-modal="true">' + html + '</div></div>' : ''; }
 function chooseSheet(){
-  let h = '<h3>Choisir un exercice</h3>';
+  let h = '<h3>Changer d\'exercice</h3><button class="btn ghost small" style="margin:6px 0 4px" data-act="reroll-close">' + svgIcon('shuffle', 16) + 'Tirer un autre exercice au hasard</button>';
   P.BLOCKS.forEach(b => {
     h += '<div class="eyebrow" style="margin:14px 0 4px">Monde ' + b.id + ' · ' + esc(b.title) + (D.blockUnlocked(b) ? '' : ' · verrouillé') + '</div>';
     b.items.forEach(it => { const un = D.itemUnlocked(it), st = D.status(it.id); h += '<button class="pick" ' + (un ? 'data-act="start-item" data-id="' + it.id + '"' : 'disabled') + '><span class="st">' + svgIcon(!un ? 'lock' : st === 2 ? 'check' : 'play', 16) + '</span><span class="grow">' + esc(it.label) + '</span><small>' + (D.done[it.id] || 0) + '/' + D.target(it.id) + '</small></button>'; });
@@ -603,10 +611,16 @@ const A = {
   'start-item'(d){ armAudio(); startProg(d.id); },
   boss(d){ armAudio(); startBoss(d.id); },
   duel(d){ armAudio(); startProg(d.id, { duel: true, review: true }); },
-  'duel-later'(d){ const du = store.prefs.duel || {}; setPrefs({ duel: { declined: du.declined || [], snoozed: Object.assign({}, du.snoozed, { [d.id]: C.addDays(today(), 14) }) } }); commit(); toast('Reproposé dans deux semaines'); },
-  'duel-no'(d){ const du = store.prefs.duel || {}; setPrefs({ duel: { snoozed: du.snoozed || {}, declined: (du.declined || []).concat([d.id]) } }); commit(); },
-  'edit-intent'(){ ui.editIntent = true; render(); const el = $('iAfter'); if(el) el.focus(); },
-  'save-intent'(){ setPrefs({ intention: { after: $('iAfter').value.trim(), place: $('iPlace').value.trim() } }); ui.editIntent = false; commit(); },
+  'duel-later'(d){ sheet(''); const du = store.prefs.duel || {}; setPrefs({ duel: { declined: du.declined || [], snoozed: Object.assign({}, du.snoozed, { [d.id]: C.addDays(today(), 14) }) } }); commit(); toast('Reproposé dans deux semaines'); },
+  'duel-no'(d){ sheet(''); const du = store.prefs.duel || {}; setPrefs({ duel: { snoozed: du.snoozed || {}, declined: (du.declined || []).concat([d.id]) } }); commit(); },
+  'edit-intent'(){ const it = store.prefs.intention || {};
+    sheet('<h3>Mon moment pour dessiner</h3><p class="muted">Un moment fixe, accroché à une habitude : c\'est ce qui tient le mieux.</p><label class="f" for="iAfter">Après…</label><input type="text" id="iAfter" maxlength="60" placeholder="mon café du matin" value="' + esc(it.after || '') + '"><label class="f" for="iPlace">Où</label><input type="text" id="iPlace" maxlength="60" placeholder="à mon bureau" value="' + esc(it.place || '') + '"><div class="row" style="margin-top:14px"><button class="btn small" data-act="save-intent">Enregistrer</button><button class="btn ghost small" data-act="close-sheet">Annuler</button></div>');
+    const el = $('iAfter'); if(el) el.focus(); },
+  'duel-open'(d){ const it = C.BY_ID[d.id];
+    sheet('<h3>Duel différé</h3><p><b>' + esc(it.label) + '</b></p><p class="muted" style="margin-top:6px">Ta première séance date du ' + fmtDate(D.first[d.id]) + '. Refais-la aujourd\'hui sans regarder l\'ancien dessin, puis pose les deux côte à côte.</p><div class="stack" style="margin-top:14px"><button class="btn" data-act="duel" data-id="' + d.id + '">' + svgIcon('hourglass', 18) + 'Relever le duel</button><button class="btn ghost" data-act="duel-later" data-id="' + d.id + '">Plus tard (dans deux semaines)</button><button class="btn ghost" data-act="duel-no" data-id="' + d.id + '">Non merci</button></div>'); },
+  'node-open'(d){ ui.tab = 'map'; ui.open = d.id; render(); const el = $('detail'); if(el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); },
+  'reroll-close'(){ sheet(''); A.reroll(); },
+  'save-intent'(){ setPrefs({ intention: { after: $('iAfter').value.trim(), place: $('iPlace').value.trim() } }); sheet(''); commit(); },
   resume(){
     S = ui.resume; ui.resume = null; armAudio(); const now = Date.now();
     if(S.stage === 'run' && S.runStart){

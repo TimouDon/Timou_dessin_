@@ -6,8 +6,8 @@
 <title>Fondamentaux de dessin</title>
 <meta name="claude:search" content="Application d'entraînement au dessin de la figure humaine puis de la bande dessinée, en huit mondes. On y lance la séance du jour avec un minuteur plein écran et un minuteur de poses, on note son ressenti, on suit son élan, sa carte de progression en zigzag et sa théorie, et on peut poser une question à Claude sur l'exercice. Look risographie : deux encres, terracotta et bleu, sur papier crème.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="apple-touch-icon" href="icon-180.png?v=2026.12.13-2">
-<link rel="icon" type="image/png" href="icon-180.png?v=2026.12.13-2">
+<link rel="apple-touch-icon" href="icon-180.png?v=2026.12.13-3">
+<link rel="icon" type="image/png" href="icon-180.png?v=2026.12.13-3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -44,9 +44,8 @@ h1,h2,h3,p{ margin:0; }
 .app{ max-width:560px; margin:0 auto; padding:14px max(16px, env(safe-area-inset-right, 0px)) 110px max(16px, env(safe-area-inset-left, 0px)); }
 
 /* en-tête */
-.top{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding:6px 0 16px; }
-.top h1{ font-family:var(--serif); font-weight:700; font-size:33px; line-height:1.02; letter-spacing:-0.01em; color:var(--graphite); text-wrap:balance;
-  text-shadow: var(--decalage) var(--decalage) 0 rgba(164,68,44,0.5); }
+.top{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 0 14px; }
+.top h1{ font-family:var(--serif); font-weight:700; font-size:21px; line-height:1.1; letter-spacing:-0.005em; color:var(--graphite); margin-top:2px; text-shadow: 1px 1px 0 rgba(164,68,44,0.45); }
 .eyebrow{ font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:0.09em; text-transform:uppercase; color:var(--graphite); }
 .eyebrow.red{ color:var(--sanguine); }
 .lc-streak{ display:flex; align-items:center; gap:6px; padding:6px 12px 6px 8px; border:1.5px solid var(--line-strong); border-radius:999px; background:var(--paper-2); flex:none; }
@@ -180,6 +179,25 @@ pre.sum{ font-family:var(--mono); font-size:12px; white-space:pre-wrap; overflow
 .pick{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:10px 0; border-top:1px solid var(--line); font-size:15px; min-height:46px; } .pick[disabled]{ color:var(--line-strong); cursor:default; } .pick .st{ flex:none; width:22px; color:var(--graphite); } .pick small{ font-family:var(--mono); font-size:11px; color:var(--graphite-soft); flex:none; }
 .toast{ position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); z-index:90; background:var(--ink); color:var(--on-accent); padding:10px 16px; border-radius:999px; font-size:14px; max-width:calc(100% - 32px); text-align:center; }
 .hide{ display:none !important; }
+/* accueil */
+.weekstrip{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; margin:0 0 16px; }
+.weekstrip .d{ display:block; font-family:var(--mono); font-size:10.5px; color:var(--graphite-soft); }
+.weekstrip .dot{ display:block; width:24px; height:24px; margin:4px auto 0; border-radius:50%; border:1.5px solid var(--line-strong); box-sizing:border-box; }
+.weekstrip .dot.on{ background:var(--graphite); border-color:var(--graphite); box-shadow:var(--decalage) var(--decalage) 0 var(--encre-1-pale); }
+.weekstrip .dot.today{ border:2px solid var(--sanguine); }
+.hero{ padding:20px; }
+.hero h2{ font-size:30px; line-height:1.08; margin:6px 0 8px; }
+.hero .line{ font-size:14.5px; margin:10px 0 0; overflow-wrap:anywhere; }
+.hero .line strong{ color:var(--sanguine); } .hero .line strong.blue{ color:var(--graphite); }
+.hero .btn{ margin-top:16px; }
+.linkbtn{ display:block; margin:8px auto 0; min-height:44px; padding:8px 12px; color:var(--graphite); font-size:14.5px; font-weight:500; text-decoration:underline; text-underline-offset:3px; text-align:center; }
+.more{ margin:4px 0 18px; } .more .two{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:8px; }
+.more .btn.ghost{ min-height:50px; font-weight:500; font-size:15px; }
+.rows{ border-bottom:1px solid var(--line); } .lrow{ display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:10px 0; border-top:1px solid var(--line); text-align:left; color:var(--ink); }
+.lrow > svg:first-child{ color:var(--graphite); } .lrow > svg:last-child{ color:var(--graphite-soft); transform:rotate(-90deg); }
+.lrow b{ display:block; font-size:15px; font-weight:600; } .lrow small{ display:block; font-size:13px; color:var(--graphite-soft); margin-top:1px; }
+.back{ padding:28px 2px 8px; } .back h2{ font-family:var(--serif); font-weight:700; font-size:32px; line-height:1.08; margin:10px 0 14px; text-wrap:balance; }
+.back p{ margin:0 0 18px; font-size:16px; } .back .kept{ margin:4px 0 18px; }
 /* minuteur de poses */
 .pose-n{ font-family:var(--mono); font-size:13px; letter-spacing:0.08em; text-transform:uppercase; color:var(--sanguine); font-weight:600; margin-top:14px; }
 .clock.pose{ margin-top:4px; }
@@ -193,7 +211,7 @@ pre.sum{ font-family:var(--mono); font-size:12px; white-space:pre-wrap; overflow
 .ask-a.err{ border-color:var(--sanguine); color:var(--sanguine); font-style:normal; }
 .qa{ list-style:none; margin:8px 0 0; padding:0; } .qa li{ border-top:1px solid var(--line); padding:8px 0; font-size:14px; } .qa li b{ display:block; } .qa li p{ white-space:pre-wrap; overflow-wrap:anywhere; margin-top:4px; color:var(--ink); } .qa time{ font-family:var(--mono); font-size:11px; color:var(--graphite-soft); }
 @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
-@media (min-width:700px){ .top h1{ font-size:38px; } }
+@media (min-width:700px){ .top h1{ font-size:24px; } }
 </style>
 </head>
 <body>
@@ -214,9 +232,9 @@ pre.sum{ font-family:var(--mono); font-size:12px; white-space:pre-wrap; overflow
 <div id="sheet"></div>
 <div id="toast" class="toast hide" role="status"></div>
 
-<script src="program.js?v=2026.12.13-2"></script>
-<script src="core.js?v=2026.12.13-2"></script>
-<script src="icons.js?v=2026.12.13-2"></script>
-<script src="app.js?v=2026.12.13-2"></script>
+<script src="program.js?v=2026.12.13-3"></script>
+<script src="core.js?v=2026.12.13-3"></script>
+<script src="icons.js?v=2026.12.13-3"></script>
+<script src="app.js?v=2026.12.13-3"></script>
 
 </body></html>
